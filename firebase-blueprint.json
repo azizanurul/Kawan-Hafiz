@@ -1,0 +1,308 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Pengaturan akun orang tua, status persetujuan orang tua, dan preferensi tampilan.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "UID pemilik akun Firebase Auth",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "consentAccepted": {
+          "type": "boolean",
+          "description": "Persetujuan orang tua/wali"
+        },
+        "consentAtMs": {
+          "type": "number",
+          "description": "Waktu persetujuan (epoch ms)"
+        },
+        "nightMode": {
+          "type": "boolean",
+          "description": "Mode malam redup"
+        },
+        "fontScale": {
+          "type": "string",
+          "enum": ["small", "normal", "large", "xlarge"]
+        },
+        "reduceMotion": {
+          "type": "boolean",
+          "description": "Kurangi animasi"
+        },
+        "defaultQari": {
+          "type": "string",
+          "enum": ["01", "02", "03", "04", "05", "06"]
+        },
+        "activeProfileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "object",
+          "format": "timestamp"
+        },
+        "updatedAt": {
+          "type": "object",
+          "format": "timestamp"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "consentAccepted",
+        "consentAtMs",
+        "nightMode",
+        "fontScale",
+        "reduceMotion",
+        "defaultQari",
+        "activeProfileId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChildProfile": {
+      "title": "ChildProfile",
+      "description": "Profil anak tanpa data sensitif (hanya nickname dan pilihan karakter).",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "avatarId": {
+          "type": "string",
+          "enum": ["hafiz", "hana", "rafi", "salma", "bima", "naya"]
+        },
+        "lastSurah": {
+          "type": "number"
+        },
+        "lastAyah": {
+          "type": "number"
+        },
+        "lastStep": {
+          "type": "string",
+          "enum": ["kenalan", "dengar", "pahami", "murajaah", "setor"]
+        },
+        "badges": {
+          "type": "array"
+        },
+        "crowns": {
+          "type": "array"
+        },
+        "totalSessions": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "object",
+          "format": "timestamp"
+        },
+        "updatedAt": {
+          "type": "object",
+          "format": "timestamp"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "nickname",
+        "avatarId",
+        "lastSurah",
+        "lastAyah",
+        "lastStep",
+        "badges",
+        "crowns",
+        "totalSessions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SurahProgress": {
+      "title": "SurahProgress",
+      "description": "Progres belajar per surah Juz 30 (78-114) untuk satu profil anak.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "surahNumber": {
+          "type": "number"
+        },
+        "kenalanDone": {
+          "type": "boolean"
+        },
+        "dengarDone": {
+          "type": "boolean"
+        },
+        "pahamiDone": {
+          "type": "boolean"
+        },
+        "murajaahDone": {
+          "type": "boolean"
+        },
+        "setorDone": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["belum", "belajar", "lancar", "ulangi"]
+        },
+        "lastAyah": {
+          "type": "number"
+        },
+        "bestScore": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "object",
+          "format": "timestamp"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "profileId",
+        "surahNumber",
+        "kenalanDone",
+        "dengarDone",
+        "pahamiDone",
+        "murajaahDone",
+        "setorDone",
+        "status",
+        "lastAyah",
+        "bestScore",
+        "updatedAt"
+      ]
+    },
+    "MurajaahSchedule": {
+      "title": "MurajaahSchedule",
+      "description": "Jadwal pengulangan murajaah interval 1, 3, 7, 14, 30 hari.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "surahNumber": {
+          "type": "number"
+        },
+        "stage": {
+          "type": "number"
+        },
+        "nextReviewAtMs": {
+          "type": "number"
+        },
+        "lastResult": {
+          "type": "string",
+          "enum": ["benar", "ulangi"]
+        },
+        "totalReviews": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "object",
+          "format": "timestamp"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "profileId",
+        "surahNumber",
+        "stage",
+        "nextReviewAtMs",
+        "lastResult",
+        "totalReviews",
+        "updatedAt"
+      ]
+    },
+    "SetoranNote": {
+      "title": "SetoranNote",
+      "description": "Catatan penilaian orang tua/guru untuk Setor Hafalan (tanpa audio server).",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "surahNumber": {
+          "type": "number"
+        },
+        "ayahRange": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "rating": {
+          "type": "string",
+          "enum": ["lancar", "cukup", "ulangi"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "object",
+          "format": "timestamp"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "profileId",
+        "surahNumber",
+        "ayahRange",
+        "rating",
+        "note",
+        "createdAtMs",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Dokumen akun pribadi orang tua (tanpa email mentah, hanya preferensi dan persetujuan)."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/ChildProfile" },
+      "description": "Subkoleksi profil anak milik satu akun orang tua."
+    },
+    "/users/{userId}/profiles/{profileId}/surahProgress/{surahId}": {
+      "schema": { "$ref": "#/entities/SurahProgress" },
+      "description": "Progres belajar tiap surah Juz 30 (78-114)."
+    },
+    "/users/{userId}/profiles/{profileId}/murajaah/{surahId}": {
+      "schema": { "$ref": "#/entities/MurajaahSchedule" },
+      "description": "Jadwal murajaah berjarak 1, 3, 7, 14, 30 hari."
+    },
+    "/users/{userId}/profiles/{profileId}/setoran/{setoranId}": {
+      "schema": { "$ref": "#/entities/SetoranNote" },
+      "description": "Catatan penilaian orang tua/guru untuk Setor Hafalan."
+    }
+  }
+}

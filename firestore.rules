@@ -1,0 +1,348 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && (
+          request.auth.token.email_verified == true
+          || request.auth.token.firebase.sign_in_provider == 'google.com'
+        );
+    }
+
+    function isValidFontScale(val) {
+      return val is string && val in ['small', 'normal', 'large', 'xlarge'];
+    }
+
+    function isValidQari(val) {
+      return val is string && val in ['01', '02', '03', '04', '05', '06'];
+    }
+
+    function isValidAvatar(val) {
+      return val is string && val in ['hafiz', 'hana', 'rafi', 'salma', 'bima', 'naya'];
+    }
+
+    function isValidStep(val) {
+      return val is string && val in ['kenalan', 'dengar', 'pahami', 'murajaah', 'setor'];
+    }
+
+    function isValidSurahNumber(val) {
+      return val is int && val >= 78 && val <= 114;
+    }
+
+    function isValidProgressStatus(val) {
+      return val is string && val in ['belum', 'belajar', 'lancar', 'ulangi'];
+    }
+
+    function isValidSetoranRating(val) {
+      return val is string && val in ['lancar', 'cukup', 'ulangi'];
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserAccount(data, userId) {
+      return data.ownerUid == userId
+        && data.consentAccepted is bool
+        && data.consentAtMs is number
+        && data.consentAtMs > 0
+        && data.nightMode is bool
+        && isValidFontScale(data.fontScale)
+        && data.reduceMotion is bool
+        && isValidQari(data.defaultQari)
+        && isValidId(data.activeProfileId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChildProfile(data, userId) {
+      return data.ownerUid == userId
+        && data.nickname is string
+        && data.nickname.size() >= 2
+        && data.nickname.size() <= 24
+        && isValidAvatar(data.avatarId)
+        && isValidSurahNumber(data.lastSurah)
+        && data.lastAyah is int
+        && data.lastAyah >= 1
+        && data.lastAyah <= 60
+        && isValidStep(data.lastStep)
+        && isBoundedStringList(data.badges, 10)
+        && data.badges.hasOnly(['telinga_cermat', 'sahabat_makna', 'penyusun_ayat', 'rajin_murajaah', 'hafal_surah'])
+        && isBoundedStringList(data.crowns, 10)
+        && data.crowns.hasOnly(['perunggu', 'perak', 'emas', 'permata', 'juz30'])
+        && data.totalSessions is int
+        && data.totalSessions >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSurahProgress(data, userId, profileId) {
+      return data.ownerUid == userId
+        && data.profileId == profileId
+        && isValidSurahNumber(data.surahNumber)
+        && data.kenalanDone is bool
+        && data.dengarDone is bool
+        && data.pahamiDone is bool
+        && data.murajaahDone is bool
+        && data.setorDone is bool
+        && isValidProgressStatus(data.status)
+        && data.lastAyah is int
+        && data.lastAyah >= 1
+        && data.lastAyah <= 60
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMurajaahSchedule(data, userId, profileId) {
+      return data.ownerUid == userId
+        && data.profileId == profileId
+        && isValidSurahNumber(data.surahNumber)
+        && data.stage is int
+        && data.stage >= 0
+        && data.stage <= 4
+        && data.nextReviewAtMs is number
+        && data.nextReviewAtMs > 0
+        && data.lastResult is string
+        && data.lastResult in ['benar', 'ulangi']
+        && data.totalReviews is int
+        && data.totalReviews >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSetoranNote(data, userId, profileId) {
+      return data.ownerUid == userId
+        && data.profileId == profileId
+        && isValidSurahNumber(data.surahNumber)
+        && data.ayahRange is string
+        && data.ayahRange.size() >= 1
+        && data.ayahRange.size() <= 40
+        && isValidSetoranRating(data.rating)
+        && data.note is string
+        && data.note.size() <= 300
+        && data.createdAtMs is number
+        && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    function parentProfileExists(userId, profileId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/profiles/$(profileId))
+        && get(/databases/$(database)/documents/users/$(userId)/profiles/$(profileId)).data.ownerUid == request.auth.uid;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'ownerUid', 'consentAccepted', 'consentAtMs',
+          'nightMode', 'fontScale', 'reduceMotion',
+          'defaultQari', 'activeProfileId', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerUid', 'consentAccepted', 'consentAtMs',
+          'nightMode', 'fontScale', 'reduceMotion',
+          'defaultQari', 'activeProfileId', 'createdAt', 'updatedAt'
+        ])
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nightMode', 'fontScale', 'reduceMotion',
+          'defaultQari', 'activeProfileId', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // --- Subcollection: /users/{userId}/profiles/{profileId} ---
+      match /profiles/{profileId} {
+        allow get: if isValidId(userId) && isValidId(profileId) && isVerifiedOwner(userId) && existing().ownerUid == request.auth.uid;
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && incoming().keys().hasAll([
+            'ownerUid', 'nickname', 'avatarId',
+            'lastSurah', 'lastAyah', 'lastStep',
+            'badges', 'crowns', 'totalSessions',
+            'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerUid', 'nickname', 'avatarId',
+            'lastSurah', 'lastAyah', 'lastStep',
+            'badges', 'crowns', 'totalSessions',
+            'createdAt', 'updatedAt'
+          ])
+          && isValidChildProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isValidChildProfile(incoming(), userId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'nickname', 'avatarId', 'lastSurah', 'lastAyah',
+            'lastStep', 'badges', 'crowns', 'totalSessions', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(profileId) && isVerifiedOwner(userId) && existing().ownerUid == request.auth.uid;
+
+        // --- Subcollection: surahProgress ---
+        match /surahProgress/{surahId} {
+          allow get: if isValidId(userId) && isValidId(profileId) && isValidId(surahId) && isVerifiedOwner(userId) && existing().ownerUid == request.auth.uid;
+          allow list: if isVerifiedOwner(userId) && resource.data.ownerUid == request.auth.uid;
+
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidId(surahId)
+            && incoming().keys().hasAll([
+              'ownerUid', 'profileId', 'surahNumber',
+              'kenalanDone', 'dengarDone', 'pahamiDone',
+              'murajaahDone', 'setorDone', 'status',
+              'lastAyah', 'bestScore', 'updatedAt'
+            ])
+            && incoming().keys().hasOnly([
+              'ownerUid', 'profileId', 'surahNumber',
+              'kenalanDone', 'dengarDone', 'pahamiDone',
+              'murajaahDone', 'setorDone', 'status',
+              'lastAyah', 'bestScore', 'updatedAt'
+            ])
+            && isValidSurahProgress(incoming(), userId, profileId)
+            && incoming().updatedAt == request.time
+            && parentProfileExists(userId, profileId);
+
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidId(surahId)
+            && isValidSurahProgress(incoming(), userId, profileId)
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().profileId == existing().profileId
+            && incoming().surahNumber == existing().surahNumber
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'kenalanDone', 'dengarDone', 'pahamiDone',
+              'murajaahDone', 'setorDone', 'status',
+              'lastAyah', 'bestScore', 'updatedAt'
+            ])
+            && parentProfileExists(userId, profileId);
+
+          allow delete: if isValidId(userId) && isValidId(profileId) && isValidId(surahId) && isVerifiedOwner(userId) && existing().ownerUid == request.auth.uid;
+        }
+
+        // --- Subcollection: murajaah ---
+        match /murajaah/{surahId} {
+          allow get: if isValidId(userId) && isValidId(profileId) && isValidId(surahId) && isVerifiedOwner(userId) && existing().ownerUid == request.auth.uid;
+          allow list: if isVerifiedOwner(userId) && resource.data.ownerUid == request.auth.uid;
+
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidId(surahId)
+            && incoming().keys().hasAll([
+              'ownerUid', 'profileId', 'surahNumber',
+              'stage', 'nextReviewAtMs', 'lastResult',
+              'totalReviews', 'updatedAt'
+            ])
+            && incoming().keys().hasOnly([
+              'ownerUid', 'profileId', 'surahNumber',
+              'stage', 'nextReviewAtMs', 'lastResult',
+              'totalReviews', 'updatedAt'
+            ])
+            && isValidMurajaahSchedule(incoming(), userId, profileId)
+            && incoming().updatedAt == request.time
+            && parentProfileExists(userId, profileId);
+
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidId(surahId)
+            && isValidMurajaahSchedule(incoming(), userId, profileId)
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().profileId == existing().profileId
+            && incoming().surahNumber == existing().surahNumber
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'stage', 'nextReviewAtMs', 'lastResult', 'totalReviews', 'updatedAt'
+            ])
+            && parentProfileExists(userId, profileId);
+
+          allow delete: if isValidId(userId) && isValidId(profileId) && isValidId(surahId) && isVerifiedOwner(userId) && existing().ownerUid == request.auth.uid;
+        }
+
+        // --- Subcollection: setoran ---
+        match /setoran/{setoranId} {
+          allow get: if isValidId(userId) && isValidId(profileId) && isValidId(setoranId) && isVerifiedOwner(userId) && existing().ownerUid == request.auth.uid;
+          allow list: if isVerifiedOwner(userId) && resource.data.ownerUid == request.auth.uid;
+
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidId(setoranId)
+            && incoming().keys().hasAll([
+              'ownerUid', 'profileId', 'surahNumber',
+              'ayahRange', 'rating', 'note', 'createdAtMs', 'createdAt'
+            ])
+            && incoming().keys().hasOnly([
+              'ownerUid', 'profileId', 'surahNumber',
+              'ayahRange', 'rating', 'note', 'createdAtMs', 'createdAt'
+            ])
+            && isValidSetoranNote(incoming(), userId, profileId)
+            && incoming().createdAt == request.time
+            && parentProfileExists(userId, profileId);
+
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(profileId) && isValidId(setoranId) && isVerifiedOwner(userId) && existing().ownerUid == request.auth.uid;
+        }
+      }
+    }
+  }
+}

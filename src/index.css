@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --sky: #bfe0f5;
+    --sky-soft: #dceefa;
+    --mint: #bfe3c0;
+    --mint-soft: #e0f3e1;
+    --butter: #ffe9a8;
+    --butter-soft: #fff4cf;
+    --peach: #ffcbb5;
+    --peach-soft: #ffe5da;
+    --cream: #fbf7ec;
+    --cream-surface: #f4eedf;
+    --cream-card: #f8f3e6;
+    --cream-border: #dfd5be;
+    --ink: #2e4466;
+    --ink-muted: #556a88;
+    --accent-primary: #3b6b94;
+    --accent-primary-hover: #2f5779;
+    --accent-green: #3f7a53;
+    --accent-amber: #a87624;
+    --accent-peach: #b55d45;
+    --ui-scale: 1;
+    --quran-size: 2rem;
+    --quran-line: 2.35;
+  }
+
+  .dark {
+    --sky: #2c4361;
+    --sky-soft: #22354e;
+    --mint: #2d4c40;
+    --mint-soft: #223c32;
+    --butter: #564a2d;
+    --butter-soft: #3f3622;
+    --peach: #5c3d35;
+    --peach-soft: #432d27;
+    --cream: #1c2838;
+    --cream-surface: #243347;
+    --cream-card: #223044;
+    --cream-border: #374b66;
+    --ink: #eef2f7;
+    --ink-muted: #b9c8dc;
+    --accent-primary: #7fb3db;
+    --accent-primary-hover: #9bc5e6;
+    --accent-green: #8fd1a3;
+    --accent-amber: #f0cf7d;
+    --accent-peach: #f0a893;
+  }
+
+  html {
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    background-color: var(--cream);
+    color: var(--ink);
+    font-size: calc(16px * var(--ui-scale));
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    font-family: 'Nunito', system-ui, sans-serif;
+  }
+
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+.font-quran {
+  font-family: 'Amiri Quran', 'Traditional Arabic', serif;
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-size: var(--quran-size);
+  line-height: var(--quran-line);
+  letter-spacing: 0;
+  word-spacing: 0.08em;
+}
+
+.font-quran-compact {
+  font-family: 'Amiri Quran', 'Traditional Arabic', serif;
+  direction: rtl;
+  unicode-bidi: isolate;
+  line-height: 2.15;
+}
+
+.mushaf-frame {
+  background-color: var(--cream);
+  border: 2px solid #c9b58a;
+  box-shadow:
+    inset 0 0 0 5px var(--cream),
+    inset 0 0 0 6.5px #d9c8a2;
+  position: relative;
+}
+
+.dark .mushaf-frame {
+  background-color: #212e40;
+  border-color: #5b6d85;
+  box-shadow:
+    inset 0 0 0 5px #212e40,
+    inset 0 0 0 6.5px #44566e;
+}
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe-float, .motion-safe-twinkle, .motion-safe-sway {
+    animation: none !important;
+  }
+}
+
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes gentleSway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+@keyframes gentleTwinkle {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+.motion-safe-float {
+  animation: gentleFloat 5s ease-in-out infinite;
+}
+
+.motion-safe-sway {
+  animation: gentleSway 6s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.motion-safe-twinkle {
+  animation: gentleTwinkle 4s ease-in-out infinite;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.surface-card {
+  background-color: var(--cream-card);
+  border: 1.5px solid var(--cream-border);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

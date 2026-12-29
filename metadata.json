@@ -1,0 +1,10 @@
+{
+  "name": "Kawan Hafiz",
+  "description": "Web game edukasi ramah anak usia 6–12 tahun untuk belajar membaca, menghafal, dan memahami Juz 30 dengan tema Taman Langit.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
